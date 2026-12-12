@@ -1,10 +1,11 @@
-# Maintainer: Hultwl <Hultwl@users.noreply.github.com>
+# Maintainer: Json-mwanga <170649301+Json-mwanga@users.noreply.github.com>
+# Contributor: Hultwl <Hultwl@users.noreply.github.com>
 pkgname=rufux
 pkgver=3.0
 pkgrel=1
 pkgdesc="Rufux — bootable USB creator for Linux (Rufus port)"
 arch=('x86_64' 'aarch64')
-url="https://github.com/Hultwl/Rufux"
+url="https://github.com/Json-mwanga/Rufux"
 license=('GPL-3.0-or-later')
 depends=('webkit2gtk-4.1' 'hicolor-icon-theme' 'openssl' 'udisks2' 'util-linux')
 makedepends=('cmake' 'gcc' 'pkgconf' 'gettext' 'cargo')
@@ -25,7 +26,7 @@ optdepends=(
   'curl: Windows ISO download and release update checks'
   'polkit: privilege escalation via pkexec'
 )
-source=("git+https://github.com/Hultwl/Rufux.git#tag=v${pkgver}")
+source=("git+https://github.com/Json-mwanga/Rufux.git#tag=v${pkgver}")
 sha256sums=('SKIP')
 
 build() {

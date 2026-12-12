@@ -45,7 +45,7 @@ jobs:
       - name: Clone project (full history, pkgver needs tags)
         run: |
           git config --global --add safe.directory '*'
-          git clone https://github.com/Hultwl/Rufux.git /root/rufux
+          git clone https://github.com/Json-mwanga/Rufux.git /root/rufux
 
       - name: Set up AUR SSH key
         run: |
@@ -79,7 +79,7 @@ jobs:
             exit 0
           fi
           ver=$(grep -m1 '^\s*pkgver' .SRCINFO | awk '{print $3}')
-          git -c user.name="Rufux CI" -c user.email="Hultwl@users.noreply.github.com" \
+          git -c user.name="Rufux CI" -c user.email="170649301+Json-mwanga@users.noreply.github.com" \
             commit -am "Update to $ver"
           git push origin HEAD:master
 
@@ -96,7 +96,7 @@ jobs:
       - name: Clone project
         run: |
           git config --global --add safe.directory '*'
-          git clone --branch main https://github.com/Hultwl/Rufux.git /root/rufux
+          git clone --branch main https://github.com/Json-mwanga/Rufux.git /root/rufux
 
       - name: Check the tag matches the tree
         run: |
@@ -138,6 +138,6 @@ jobs:
             exit 0
           fi
           ver=$(grep -m1 '^\s*pkgver' .SRCINFO | awk '{print $3}')
-          git -c user.name="Rufux CI" -c user.email="Hultwl@users.noreply.github.com" \
+          git -c user.name="Rufux CI" -c user.email="170649301+Json-mwanga@users.noreply.github.com" \
             commit -am "Update to $ver"
           git push origin HEAD:master

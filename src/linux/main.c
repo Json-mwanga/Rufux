@@ -561,7 +561,7 @@ int main(int argc, char **argv) {
     if (!strcmp(latest, RUFUX_VERSION))
       printf("rufux %s is up to date\n", RUFUX_VERSION);
     else
-      printf("rufux %s installed, latest is %s. See https://github.com/Hultwl/Rufux/releases\n",
+      printf("rufux %s installed, latest is %s. See https://github.com/Json-mwanga/Rufux/releases\n",
              RUFUX_VERSION, latest);
     return 0;
   }

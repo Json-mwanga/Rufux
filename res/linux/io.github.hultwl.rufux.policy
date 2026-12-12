@@ -3,7 +3,7 @@
   "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>Rufux</vendor>
-  <vendor_url>https://github.com/Hultwl/Rufux</vendor_url>
+  <vendor_url>https://github.com/Json-mwanga/Rufux</vendor_url>
   <action id="io.github.hultwl.rufux.write">
     <description>Write a bootable image to a USB drive</description>
     <message>Authentication is required to write to a block device</message>

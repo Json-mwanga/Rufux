@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Hultwl/Rufux/main/res/icons/rufux-128.png" width="128" alt="Rufux logo">
+  <img src="https://raw.githubusercontent.com/Json-mwanga/Rufux/main/res/icons/rufux-128.png" width="128" alt="Rufux logo">
 </p>
 
 <h1 align="center">Rufux</h1>
@@ -9,15 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hultwl/Rufux/releases/latest"><img src="https://img.shields.io/github/v/release/Hultwl/Rufux?style=flat-square&label=release" alt="Latest release"></a>
-  <a href="https://github.com/Hultwl/Rufux/actions/workflows/rufux.yml"><img src="https://github.com/Hultwl/Rufux/actions/workflows/rufux.yml/badge.svg" alt="CI build"></a>
-  <a href="https://aur.archlinux.org/packages/rufux-git"><img src="https://img.shields.io/aur/version/rufux-git?style=flat-square&label=AUR" alt="AUR version"></a>
-  <a href="https://github.com/Hultwl/Rufux/blob/main/LICENSE.txt"><img src="https://img.shields.io/github/license/Hultwl/Rufux?style=flat-square" alt="License: GPLv3"></a>
-  <img src="https://img.shields.io/github/languages/top/Hultwl/Rufux?style=flat-square" alt="Top language: C">
+  <a href="https://github.com/Json-mwanga/Rufux/releases/latest"><img src="https://img.shields.io/github/v/release/Json-mwanga/Rufux?style=flat-square&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Json-mwanga/Rufux/actions/workflows/rufux.yml"><img src="https://github.com/Json-mwanga/Rufux/actions/workflows/rufux.yml/badge.svg" alt="CI build"></a>
+  <a href="https://github.com/Json-mwanga/Rufux/blob/main/LICENSE.txt"><img src="https://img.shields.io/github/license/Json-mwanga/Rufux?style=flat-square" alt="License: GPLv3"></a>
+  <img src="https://img.shields.io/github/languages/top/Json-mwanga/Rufux?style=flat-square" alt="Top language: C">
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hultwl/Rufux/releases/latest/download/Rufux-x86_64.AppImage"><strong>⬇ Download AppImage</strong></a>
+  <a href="https://github.com/Json-mwanga/Rufux/releases/latest/download/Rufux-x86_64.AppImage"><strong>⬇ Download AppImage</strong></a>
 </p>
 
 <p align="center">
@@ -89,10 +88,11 @@ purpose, so it looks like Rufus everywhere instead of almost-Rufus.
 ## Install
 
 **AppImage:** get it from the
-[latest release](https://github.com/Hultwl/Rufux/releases/latest), then
+[latest release](https://github.com/Json-mwanga/Rufux/releases/latest), then
 `chmod +x Rufux-x86_64.AppImage` and run it.
 
-**Arch:** `paru -S rufux-git`
+**Arch:** `cd packaging/aur/rufux-git && makepkg -si`, from a clone of this
+repository.
 
 **macOS (Apple Silicon):** built from source: `bash
 macos/scripts/install-deps.sh`, then `bash macos/scripts/build-dmg.sh`. You
@@ -152,6 +152,8 @@ Bug reports help most with the log attached (Log button, then Save).
 ## Credits and license
 
 Port of [pbatard/rufus](https://github.com/pbatard/rufus) by Pete Batard.
+The Linux port was written by [Hultwl](https://github.com/Hultwl); this
+repository is a fork of it.
 The macOS port is by @justadudeinbulgaria. GPLv3, like upstream. It used to be called Lufus; I renamed it to avoid
 confusion with [Hogjects/Lufus](https://github.com/Hogjects/Lufus), which is
 an unrelated project.

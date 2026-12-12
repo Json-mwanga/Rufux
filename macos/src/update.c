@@ -12,7 +12,7 @@ int rufux_update_check(const char *current_version, char *latest_out,
   const char *av[] = {"curl", "-sL", "--max-time", "15",
                       "-H", "User-Agent: rufux",
                       "-H", "Accept: application/vnd.github+json",
-                      "https://api.github.com/repos/Hultwl/Rufux/releases/latest",
+                      "https://api.github.com/repos/Json-mwanga/Rufux/releases/latest",
                       NULL};
   char buf[8192] = {0};
   if (rufux_capture(av, buf, sizeof buf) != 0 || !buf[0]) {

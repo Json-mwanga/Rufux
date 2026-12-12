@@ -1,10 +1,11 @@
-# Maintainer: Hultwl <Hultwl@users.noreply.github.com>
+# Maintainer: Json-mwanga <170649301+Json-mwanga@users.noreply.github.com>
+# Contributor: Hultwl <Hultwl@users.noreply.github.com>
 pkgname=rufux-git
 pkgver=1.1.2.r0.ga8e02b3
 pkgrel=1
 pkgdesc="Rufux — bootable USB creator for Linux (Rufus port, latest git)"
 arch=('x86_64')
-url="https://github.com/Hultwl/Rufux"
+url="https://github.com/Json-mwanga/Rufux"
 license=('GPL-3.0-or-later')
 depends=('webkit2gtk-4.1' 'hicolor-icon-theme' 'openssl' 'udisks2' 'util-linux')
 makedepends=('git' 'cmake' 'gcc' 'pkgconf' 'gettext' 'cargo')
@@ -25,7 +26,7 @@ optdepends=(
 )
 provides=('rufux')
 conflicts=('rufux')
-source=("git+https://github.com/Hultwl/Rufux.git")
+source=("git+https://github.com/Json-mwanga/Rufux.git")
 sha256sums=('SKIP')
 
 pkgver() {

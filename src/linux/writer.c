@@ -95,7 +95,8 @@ int rufux_write_image(const char *src, const char *dst,
   if (dst_is_reg) {
     fd = open(dst, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
   } else {
-    fd = open(dst, O_WRONLY | O_CLOEXEC);
+    // O_EXCL on a block device fails while anything else has claimed it.
+    fd = open(dst, O_WRONLY | O_EXCL | O_CLOEXEC);
     if (fd >= 0) {
       // best-effort exclusive lock so two writers can't race
       if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
@@ -165,6 +166,7 @@ int rufux_write_image(const char *src, const char *dst,
   if (!rc && opts->verify) {
     RufuxWriteProgress vcb = opts->vprog ? opts->vprog : cb;
     void *vuser = opts->vprog ? opts->vuser : user;
+    rufux_drop_cache(dst);
     FILE *fa = fopen(src, "rb");
     int fb = open(dst, O_RDONLY | O_CLOEXEC);
     if (!fa || fb < 0) {

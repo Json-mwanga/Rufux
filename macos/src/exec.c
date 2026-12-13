@@ -271,3 +271,12 @@ int rufux_capture(const char *const av[], char *out, unsigned long cap) {
   }
   return (WIFEXITED(st) && WEXITSTATUS(st) == 0) ? 0 : -1;
 }
+
+int rufux_private_dir(const char *path) {
+  if (mkdir(path, 0700) != 0 && errno != EEXIST) return -1;
+  struct stat st;
+  // lstat: a symlink planted by another user must not be followed.
+  if (lstat(path, &st) != 0 || !S_ISDIR(st.st_mode)) return -1;
+  if (st.st_uid != geteuid() || (st.st_mode & (S_IWGRP | S_IWOTH))) return -1;
+  return 0;
+}

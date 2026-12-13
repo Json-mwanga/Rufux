@@ -461,7 +461,14 @@ async function armJobEvents() {
       clockStop();
       setProgress(null, t("ready"));
       syncEnabled();
+      const cancelled = cancelRequested;
+      cancelRequested = false;
       if (code === 0) { setProgress(100, t("ready")); logLine("Done."); }
+      else if (cancelled) {
+        const why = "Cancelled. The drive is incomplete: write it again before using it.";
+        logLine(why);
+        mbox(why, [t("ok")]);
+      }
       else {
         const why = (code === 126 || code === 127)
           ? t("auth_cancel")
@@ -506,9 +513,11 @@ async function askWue() {
     $("wCancel").onclick = () => { $("wueOverlay").classList.add("hidden"); resolve(null); };
   });
 }
+let cancelRequested = false;
 async function onStart() {
   if (jobId) { // CANCEL
     logLine("Cancel requested.");
+    cancelRequested = true;
     try { await invoke("kill_job", { id: jobId }); } catch (e) { /* exits on its own */ }
     return;
   }

@@ -55,7 +55,8 @@ cp /usr/lib/syslinux/bios/mbr.bin /usr/lib/syslinux/bios/gptmbr.bin AppDir/usr/s
 ls AppDir/usr/share/syslinux/
 
 echo "== linuxdeploy =="
-[ -x linuxdeploy-x86_64.AppImage ] || wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+[ -x linuxdeploy-x86_64.AppImage ] || wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage" | sha256sum -c - || exit 1
 chmod +x linuxdeploy-x86_64.AppImage
 export APPIMAGE_EXTRACT_AND_RUN=1
 ./linuxdeploy-x86_64.AppImage --appimage-extract-and-run \
@@ -105,7 +106,8 @@ rm -rf squashfs-root
 patchelf --remove-rpath squashfs-root/usr/bin/rufux-gui
 readelf -d squashfs-root/usr/bin/rufux-gui | grep -E "RPATH|RUNPATH" && { echo "rpath survives"; exit 1; } || true
 rm -f Rufux-x86_64.AppImage
-[ -f runtime-x86_64 ] || wget -q https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+[ -f runtime-x86_64 ] || wget -q https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime-x86_64" | sha256sum -c - || exit 1
 mksquashfs squashfs-root fs.squashfs -root-owned -noappend \
   -comp zstd -Xcompression-level 22 -b 1048576 -quiet
 cat runtime-x86_64 fs.squashfs > Rufux-x86_64.AppImage

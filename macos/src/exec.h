@@ -21,6 +21,10 @@ const char *rufux_exe_dir(void);
 int rufux_pwrite_all(int fd, const void *buf, size_t n, off_t off);
 ssize_t rufux_read_full(int fd, void *buf, size_t n);
 
+// Make (or accept) a folder only we control, for use under /tmp: a real
+// directory, owned by us, not writable by others. 0 = safe to use.
+int rufux_private_dir(const char *path);
+
 // fork+exec with stdout+stderr captured. No shell, argv only.
 int rufux_capture(const char *const av[], char *out, unsigned long cap);
 #endif

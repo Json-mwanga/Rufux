@@ -4,6 +4,9 @@
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/prctl.h>
 #include <sys/wait.h>
 
 // PATH search (mirrors execvp): absolute paths checked directly,
@@ -146,4 +149,36 @@ int rufux_capture(const char *const av[], char *out, unsigned long cap) {
   int st = 0;
   while (waitpid(pid, &st, 0) < 0) {}
   return (WIFEXITED(st) && WEXITSTATUS(st) == 0) ? 0 : -1;
+}
+
+void rufux_cancel_on_stdin(void) {
+  (void)setpgid(0, 0); // a group of our own, so the tools we run stop too
+  pid_t job = getpid();
+  if (getpgrp() != job) return;
+  pid_t watcher = fork();
+  if (watcher < 0) return;
+  if (watcher == 0) {
+    (void)prctl(PR_SET_PDEATHSIG, SIGKILL);
+    if (getppid() != job) _exit(0);
+    close(STDOUT_FILENO);
+    close(STDERR_FILENO);
+    char line[16];
+    size_t n = 0;
+    char c;
+    while (read(STDIN_FILENO, &c, 1) == 1) {
+      if (c != '\n') {
+        if (n < sizeof line - 1) line[n++] = c;
+        continue;
+      }
+      line[n] = 0;
+      n = 0;
+      if (!strcmp(line, "cancel")) kill(-job, SIGTERM);
+    }
+    _exit(0); // stdin closed without a cancel: let the job finish
+  }
+  int nul = open("/dev/null", O_RDONLY);
+  if (nul >= 0) {
+    dup2(nul, STDIN_FILENO);
+    if (nul != STDIN_FILENO) close(nul);
+  }
 }

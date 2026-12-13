@@ -292,6 +292,7 @@ int rufux_vdisk_write(const char *src, const RufuxVdisk *vd, const char *dst,
     snprintf(spec, sizeof spec,
              "json:{\"driver\":\"raw\",\"offset\":0,\"size\":%llu,\"file\":{\"driver\":\"%s\",\"filename\":\"%s\"}}",
              vd->virtual_size, drv, esc);
+    rufux_drop_cache(dst);
     const char *cmp[] = {"qemu-img", "compare", "-f", vd->format, "-F", "raw", real, spec, NULL};
     char out[512];
     int crc = rufux_capture(cmp, out, sizeof out);

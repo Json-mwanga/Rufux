@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
-use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::Command;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::process::{ChildStdin, Command};
 
 // ---- backend resolution ----------------------------------------------------
 
@@ -31,11 +31,6 @@ fn candidate_bins() -> Vec<PathBuf> {
     "/app/bin/rufux",
   ] {
     v.push(PathBuf::from(p));
-  }
-  if let Some(home) = std::env::var_os("HOME") {
-    let h = PathBuf::from(home);
-    v.push(h.join("Projects/rufux/build/rufux"));
-    v.push(h.join("Projects/rufux/build-qt6/rufux"));
   }
   v
 }
@@ -95,7 +90,8 @@ fn backend_cmd(sub: &str, args: &[String]) -> Result<(PathBuf, Vec<String>), Str
 
 struct Jobs {
   next: AtomicU32,
-  kids: Mutex<HashMap<u32, Arc<tokio::sync::Mutex<tokio::process::Child>>>>,
+  // Each job's stdin. Writing "cancel" stops it, even when pkexec made it root.
+  kids: Mutex<HashMap<u32, Arc<tokio::sync::Mutex<ChildStdin>>>>,
 }
 
 #[derive(Clone, Serialize)]
@@ -114,19 +110,22 @@ fn spawn_streaming(
   app: &AppHandle,
   jobs: &State<Jobs>,
   prog: PathBuf,
-  args: Vec<String>,
+  mut args: Vec<String>,
 ) -> Result<u32, String> {
+  args.push("--cancel-on-stdin".into());
   let id = jobs.next.fetch_add(1, Ordering::SeqCst) + 1;
   let mut child = Command::new(prog)
     .args(&args)
+    .stdin(Stdio::piped())
     .stdout(Stdio::piped())
     .stderr(Stdio::piped())
     .spawn()
     .map_err(|e| format!("cannot start worker: {e}"))?;
   let stdout = child.stdout.take();
   let stderr = child.stderr.take();
-  let kid = Arc::new(tokio::sync::Mutex::new(child));
-  jobs.kids.lock().unwrap().insert(id, kid.clone());
+  if let Some(stdin) = child.stdin.take() {
+    jobs.kids.lock().unwrap().insert(id, Arc::new(tokio::sync::Mutex::new(stdin)));
+  }
 
   // Merge stdout+stderr lines into one event stream (worker merges them too).
   let app2 = app.clone();
@@ -159,13 +158,11 @@ fn spawn_streaming(
         }
       });
     }
-    let code = {
-      let mut k = kid.lock().await;
-      match k.wait().await {
-        Ok(s) => s.code().unwrap_or(-1),
-        Err(_) => -1,
-      }
+    let code = match child.wait().await {
+      Ok(s) => s.code().unwrap_or(-1),
+      Err(_) => -1,
     };
+    app2.state::<Jobs>().kids.lock().unwrap().remove(&id);
     let _ = app2.emit("job-exit", JobExit { id, code });
   });
   Ok(id)
@@ -338,8 +335,9 @@ async fn kill_job(jobs: State<'_, Jobs>, id: u32) -> Result<(), String> {
   let kid = jobs.kids.lock().unwrap().get(&id).cloned();
   match kid {
     Some(k) => {
-      k.lock().await.start_kill().map_err(|e| format!("cannot stop job: {e}"))?;
-      Ok(())
+      let mut stdin = k.lock().await;
+      stdin.write_all(b"cancel\n").await.map_err(|e| format!("cannot stop job: {e}"))?;
+      stdin.flush().await.map_err(|e| format!("cannot stop job: {e}"))
     }
     None => Err("unknown job".into()),
   }

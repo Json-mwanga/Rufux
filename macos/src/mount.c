@@ -145,8 +145,7 @@ static int resolve_state_dir(char *out, size_t cap) {
   } else {
     snprintf(out, cap, "/tmp/rufux-mount-state-%u", (unsigned)geteuid());
   }
-  if (mkdir(out, 0700) != 0 && errno != EEXIST) return -1;
-  return 0;
+  return rufux_private_dir(out);
 }
 
 static int resolve_mountd_bin(char *out, size_t cap) {
@@ -922,10 +921,10 @@ int rufux_unmount(const char *dev, int dry_run, char *err, unsigned long errcap)
   if (dry_run) return 0;
 
   char state_dir[PATH_MAX];
-  (void)resolve_state_dir(state_dir, sizeof(state_dir));
+  int have_state = resolve_state_dir(state_dir, sizeof(state_dir)) == 0;
 
   MountState ms;
-  if (find_matching_state(state_dir, dev, &ms) == 0) {
+  if (have_state && find_matching_state(state_dir, dev, &ms) == 0) {
     char uout[512] = {0};
     if (strcmp(ms.kind, "nfs") == 0) {
       if (is_mountpoint_active(ms.mnt, ms.canon_mnt)) {

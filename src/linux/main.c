@@ -8,6 +8,7 @@
 #include <time.h>
 #include <sys/stat.h>
 #include "linux/device.h"
+#include "linux/exec.h"
 #include "linux/iso_probe.h"
 #include "linux/checksum.h"
 #include "linux/writer.h"
@@ -250,6 +251,14 @@ static void resolve_device_links(int argc, char **argv) {
 }
 
 int main(int argc, char **argv) {
+  // Handled before the per-command option checks, so every job accepts it.
+  for (int i = 1; i < argc; i++) {
+    if (strcmp(argv[i], "--cancel-on-stdin")) continue;
+    for (int j = i; j < argc; j++) argv[j] = argv[j + 1];
+    argc--;
+    rufux_cancel_on_stdin();
+    break;
+  }
   // Line-buffered stdout even into pipes: log lines must arrive live,
   // not in one block at exit (GUI streams them).
   setvbuf(stdout, NULL, _IOLBF, 0);

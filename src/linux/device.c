@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <ctype.h>
@@ -78,6 +79,15 @@ static void detect_transport(const char *sysname, const char *devpath_target,
   snprintf(p, sizeof p, "/sys/block/%s/queue/rotational", sysname);
   if (read_first_line(p, buf, sizeof buf) == 0) { (void)buf; }
   snprintf(out, cap, "unknown");
+}
+
+void rufux_drop_cache(const char *path) {
+  int fd = open(path, O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return;
+  (void)fsync(fd);
+  (void)ioctl(fd, BLKFLSBUF, 0); // block devices; fails harmlessly on files
+  (void)posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
+  close(fd);
 }
 
 void rufux_human_size(unsigned long long bytes, char *out, unsigned long cap) {
@@ -182,6 +192,53 @@ void rufux_print_devices_json(const RufuxDevice *devs, int n) {
   printf("]\n");
 }
 
+// Name of the first device stacked on top of this sysfs block entry
+// (LVM, encrypted volume, RAID), from its holders/ directory.
+static int first_holder(const char *dir, char *out, size_t cap) {
+  char p[600];
+  snprintf(p, sizeof p, "%s/holders", dir);
+  DIR *d = opendir(p);
+  if (!d) return 0;
+  struct dirent *e;
+  int found = 0;
+  while (!found && (e = readdir(d))) {
+    if (e->d_name[0] == '.') continue;
+    snprintf(out, cap, "%s", e->d_name);
+    found = 1;
+  }
+  closedir(d);
+  return found;
+}
+
+// Holders of the disk itself or of any of its partitions.
+static int disk_holder(const char *disk, char *out, size_t cap) {
+  char dir[300];
+  snprintf(dir, sizeof dir, "/sys/block/%s", disk);
+  if (first_holder(dir, out, cap)) return 1;
+  DIR *d = opendir(dir);
+  if (!d) return 0;
+  struct dirent *e;
+  int found = 0;
+  size_t len = strlen(disk);
+  while (!found && (e = readdir(d))) {
+    if (strncmp(e->d_name, disk, len)) continue;
+    char part[600];
+    snprintf(part, sizeof part, "%s/%s", dir, e->d_name);
+    found = first_holder(part, out, cap);
+  }
+  closedir(d);
+  return found;
+}
+
+// The kernel refuses an exclusive open (EBUSY) while a mount, swap area,
+// stacked device or another program has claimed the disk or a partition.
+// Other errors (no permission in a dry run) are left to the real open.
+static int disk_is_claimed(const char *path) {
+  int fd = open(path, O_RDONLY | O_EXCL | O_NONBLOCK | O_CLOEXEC);
+  if (fd >= 0) { close(fd); return 0; }
+  return errno == EBUSY;
+}
+
 int rufux_check_target(const char *path, int allow_fixed, int allow_file,
                        char *err, unsigned long cap) {
   struct stat st;
@@ -239,6 +296,17 @@ int rufux_check_target(const char *path, int allow_fixed, int allow_file,
   }
   if (dev_is_mounted(disk)) {
     snprintf(err, cap, "refusing mounted disk '%s' (unmount first)", disk);
+    return -1;
+  }
+  char holder[64] = {0};
+  if (disk_holder(disk, holder, sizeof holder)) {
+    snprintf(err, cap, "refusing disk in use: '%s' is built on '%s' (close the LVM, "
+             "encrypted or RAID volume first)", holder, disk);
+    return -1;
+  }
+  if (disk_is_claimed(path)) {
+    snprintf(err, cap, "refusing busy disk '%s': something else is using it (swap, an "
+             "encrypted or LVM volume, or another program)", path);
     return -1;
   }
   if (dev_size_bytes(disk, path) == 0) {

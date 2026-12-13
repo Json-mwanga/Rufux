@@ -25,3 +25,7 @@ ssize_t rufux_read_full(int fd, void *buf, size_t n);
 // fork+execvp with stdout+stderr captured. No shell, argv only.
 int rufux_capture(const char *const av[], char *out, unsigned long cap);
 #endif
+
+// --cancel-on-stdin: stop this job and every tool it started when "cancel"
+// arrives on stdin. The window uses it because it cannot signal a root worker.
+void rufux_cancel_on_stdin(void);

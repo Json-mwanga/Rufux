@@ -47,10 +47,6 @@ jobs:
 
       - name: Test
         # Rootless CTest suites (unit, integration, clean-room bundle env -i).
-        # Non-blocking for now: the suites passed on the contributor's machine
-        # but this is their first hosted-runner pass. Failures still show on
-        # the run; make it blocking once proven stable.
-        continue-on-error: true
         run: ctest --test-dir macos/build --output-on-failure
 
       - uses: actions/upload-artifact@v7

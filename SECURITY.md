@@ -1,9 +1,12 @@
 # Reporting a security vulnerability
 
-To report a **security** vulnerability for Rufus (i.e. an issue that you believe could lead to malicious actors being able to exploit the Rufus application), please e-mail support@akeo.ie.
+To report a security problem in Rufux (something that could let someone misuse
+the program), use **Report a vulnerability** on this repository's
+[Security tab](https://github.com/Json-mwanga/Rufux/security), so it is not
+public before there is a fix.
 
-Please do **NOT** use the e-mail above if you have a regular issue, such as a problem creating or using a bootable drive. Instead go back to https://github.com/pbatard/rufus/issues and create an issue using the regular *Issue Report* template.
+For ordinary problems, such as a drive that will not boot, open an issue or a
+pull request instead.
 
-For any security vulnerability report, we kindly ask you to respect [responsible disclosure](https://en.wikipedia.org/wiki/Responsible_disclosure) practices.
-
-In return, we will endeavour to respond to security vulnerability reports within 48 hours.
+Rufux is a port of [Rufus](https://github.com/pbatard/rufus). Please do not send
+reports about Rufux to the Rufus author.

@@ -111,7 +111,8 @@ cargo build --release --manifest-path gui-tauri/Cargo.toml
 sudo install -m755 gui-tauri/target/release/rufux-gui /usr/local/bin/
 ```
 
-Build needs Rust and cargo (window, `gui-tauri/`), OpenSSL and CMake. The
+Build needs Rust and cargo (window, `gui-tauri/`), OpenSSL, CMake and gettext
+(`msgfmt`). The
 window renders in the host's WebKitGTK, which is a run-time requirement
 (never bundled). At run time it uses
 `dosfstools`, `ntfs-3g`, `exfatprogs`, `e2fsprogs`, `util-linux`, `udisks2`,

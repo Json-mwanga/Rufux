@@ -20,6 +20,10 @@ void rufux_print_devices(const RufuxDevice *devs, int n);
 void rufux_print_devices_json(const RufuxDevice *devs, int n);
 // Safety: 0 = ok to target. allow_file permits regular files (tests).
 // err explains refusal (fixed disk, mounted, missing...).
+// Flush and forget cached pages, so a following read comes from the drive
+// and not from the copy the kernel kept of what was just written.
+void rufux_drop_cache(const char *path);
+
 int rufux_check_target(const char *path, int allow_fixed, int allow_file,
                        char *err, unsigned long cap);
 void rufux_human_size(unsigned long long bytes, char *out, unsigned long cap);

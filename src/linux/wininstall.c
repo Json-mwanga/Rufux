@@ -2,6 +2,7 @@
 #include "wininstall.h"
 #include "iso_probe.h"
 #include "exec.h"
+#include "checksum.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -68,7 +69,8 @@ int rufux_is_windows_iso(const char *iso, char *err, unsigned long cap) {
 // driver file is missing, so the whole tree must be staged, like Rufus.
 // The image ships in-tree (and installed under share/rufux); the upstream
 // download is only a fallback when no local copy resolves.
-#define UEFI_NTFS_IMG_URL "https://raw.githubusercontent.com/pbatard/rufus/master/res/uefi/uefi-ntfs.img"
+#define UEFI_NTFS_IMG_URL "https://raw.githubusercontent.com/Json-mwanga/Rufux/v3.0/res/uefi/uefi-ntfs.img"
+#define UEFI_NTFS_IMG_SHA256 "72683fa1250eeea772d3399277b434d4e55ba8dd0dc926e52d817e701fc2eb9e"
 #define UEFI_NTFS_IMG_SIZE 1048576UL
 
 static int cache_dir(char *out, unsigned long cap) {
@@ -149,6 +151,14 @@ static const char *uefi_img_local(void) {
 
 // Path of the UEFI:NTFS image: local copy first, upstream download cached
 // as a fallback when nothing resolves (offline then fails loudly).
+static int uefi_img_genuine(const char *path) {
+  unsigned char sum[32];
+  char hex[65], err[128];
+  if (rufux_sha256_file(path, sum, NULL, NULL, err, sizeof err) != 0) return 0;
+  rufux_hex32(sum, hex);
+  return strcmp(hex, UEFI_NTFS_IMG_SHA256) == 0;
+}
+
 static int uefi_img_path(char *out, unsigned long cap, char *err, unsigned long errcap) {
   const char *local = uefi_img_local();
   if (local) { snprintf(out, cap, "%s", local); return 0; }
@@ -159,15 +169,16 @@ static int uefi_img_path(char *out, unsigned long cap, char *err, unsigned long 
   }
   snprintf(out, cap, "%s/uefi-ntfs.img", dir);
   struct stat st;
-  if (stat(out, &st) == 0 && (unsigned long)st.st_size >= UEFI_NTFS_IMG_SIZE) return 0; // cached
+  if (uefi_img_genuine(out)) return 0; // cached
   if (!rufux_have("curl")) {
     snprintf(err, errcap, "UEFI:NTFS image not found locally and no curl to fetch it (offline?)");
     return -1;
   }
   const char *av[] = {"curl", "-sL", "--max-time", "60", "-o", out, UEFI_NTFS_IMG_URL, NULL};
   if (rufux_run(av, 0) != 0 || stat(out, &st) != 0 ||
-      (unsigned long)st.st_size < UEFI_NTFS_IMG_SIZE) {
-    snprintf(err, errcap, "download of UEFI:NTFS image failed (offline?)");
+      (unsigned long)st.st_size < UEFI_NTFS_IMG_SIZE || !uefi_img_genuine(out)) {
+    unlink(out);
+    snprintf(err, errcap, "download of UEFI:NTFS image failed or did not match its checksum");
     return -1;
   }
   return 0;

@@ -93,22 +93,29 @@ static const char *mock_base(void) {
   return NULL;
 }
 
+static void cache_dir_path(char *out, size_t cap) {
+  snprintf(out, cap, "/tmp/rufux-msdl-%u", (unsigned)geteuid());
+}
+
 static int cache_enabled(void) {
   if (mock_base()) return 0;
   const char *nc = getenv("RUFUX_MSDL_NO_CACHE");
   if (nc && nc[0] && strcmp(nc, "0") != 0) return 0;
-  return 1;
+  char dir[64];
+  cache_dir_path(dir, sizeof dir);
+  return rufux_private_dir(dir) == 0;
 }
 
 static void cache_paths(int product, int edition, char *meta_out, size_t mcap,
                         char jar0[PATH_MAX], char jar1[PATH_MAX]) {
-  unsigned uid = (unsigned)geteuid();
+  char dir[64];
+  cache_dir_path(dir, sizeof dir);
   if (meta_out && mcap)
-    snprintf(meta_out, mcap, "/tmp/rufux-msdl-cache-%u-p%d-e%d.bin", uid, product, edition);
+    snprintf(meta_out, mcap, "%s/cache-p%d-e%d.bin", dir, product, edition);
   if (jar0)
-    snprintf(jar0, PATH_MAX, "/tmp/rufux-msdl-cookie-%u-p%d-e%d-s0.jar", uid, product, edition);
+    snprintf(jar0, PATH_MAX, "%s/cookie-p%d-e%d-s0.jar", dir, product, edition);
   if (jar1)
-    snprintf(jar1, PATH_MAX, "/tmp/rufux-msdl-cookie-%u-p%d-e%d-s1.jar", uid, product, edition);
+    snprintf(jar1, PATH_MAX, "%s/cookie-p%d-e%d-s1.jar", dir, product, edition);
 }
 
 static void invalidate_cache(int product, int edition) {

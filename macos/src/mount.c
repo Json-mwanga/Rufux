@@ -935,9 +935,12 @@ int rufux_unmount(const char *dev, int dry_run, char *err, unsigned long errcap)
           const char *uav2[] = {"/usr/sbin/diskutil", "unmount", ms.mnt, NULL};
           if (rufux_capture(uav2, uout, sizeof(uout)) != 0 &&
               is_mountpoint_active(ms.mnt, ms.canon_mnt)) {
+            /* Force only when the daemon is gone: forcing a busy volume that
+             * is still being served can lose files that are being written. */
             const char *uav3[] = {"/sbin/umount", "-f", ms.mnt, NULL};
-            if (rufux_capture(uav3, uout, sizeof(uout)) != 0 &&
-                is_mountpoint_active(ms.mnt, ms.canon_mnt)) {
+            if (pid_is_alive(ms.pid) ||
+                (rufux_capture(uav3, uout, sizeof(uout)) != 0 &&
+                 is_mountpoint_active(ms.mnt, ms.canon_mnt))) {
               set_err(err, errcap, "unmount '%s' failed: %s",
                       ms.mnt, uout[0] ? uout : "mountpoint remains active");
               return -1;

@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.0.1
+
+Fixes, found by reviewing the code and running the tests on GitHub.
+
+- **Drive-in-use check (Linux).** A drive that another program holds, or that
+  another device is built on, is now refused instead of overwritten.
+- **Verify** drops the page cache first, so it reads from the drive rather
+  than from memory.
+- **Cancel** in the window now stops a running job.
+- **macOS:** temporary and state folders must belong to you and not be
+  writable by others. A busy volume is no longer force-unmounted while its
+  background program is still running.
+- Build downloads are pinned to fixed versions and checked against SHA-256.
+- The update check, README links and packaging point to Json-mwanga/Rufux.
+
 ## 3.0
 
 - **Native macOS port (Apple Silicon), contributed by @justadudeinbulgaria.**

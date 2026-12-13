@@ -96,7 +96,7 @@ repository.
 
 **macOS (Apple Silicon):** built from source: `bash
 macos/scripts/install-deps.sh`, then `bash macos/scripts/build-dmg.sh`. You
-get an ad-hoc signed `Rufux.app` and `Rufux-3.0-macos-arm64.dmg`. Details in
+get an ad-hoc signed `Rufux.app` and `Rufux-3.0.1-macos-arm64.dmg`. Details in
 [macos/README.md](macos/README.md).
 
 **From source:**

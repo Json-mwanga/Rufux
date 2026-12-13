@@ -51,7 +51,7 @@ Two rules apply everywhere: never touch a non-removable device unless
 Windows install media works the same way: the UEFI:NTFS dual-partition
 layout, the Windows User Experience `LabConfig` patching (`--wue`) and legacy
 BIOS boot through bundled GRUB i386-pc tools. `macos/scripts/build-dmg.sh`
-produces an ad-hoc signed `Rufux.app` and `Rufux-3.0-macos-arm64.dmg`, and
+produces an ad-hoc signed `Rufux.app` and `Rufux-3.0.1-macos-arm64.dmg`, and
 the CTest suite in `macos/tests/` covers the whole path.
 
 ## Windows install media

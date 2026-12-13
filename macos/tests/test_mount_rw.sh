@@ -272,7 +272,7 @@ sys.exit(subprocess.call([sys.argv[1], "umount", sys.argv[2]]))
     fail "unprivileged umount on root-mounted NFS volume must fail with EPERM"
   fi
 else
-  ( cd "${FAIL_MNT}" && sleep 15 ) &
+  ( cd "${FAIL_MNT}" && exec sleep 15 ) &
   HOLDER_PID=$!
   sleep 0.2
   if "${CLI}" umount "${FAIL_MNT}" >/dev/null 2>&1; then

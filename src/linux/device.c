@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <limits.h>
 #include "device.h"
 #include <stdio.h>
 #include <string.h>
@@ -64,11 +65,9 @@ static void detect_transport(const char *sysname, const char *devpath_target,
   // virtio?
   if (!strncmp(sysname, "vd", 2)) { snprintf(out, cap, "virt"); return; }
   // usb via driver link
-  char link[256], target[512];
+  char link[256], target[PATH_MAX];
   snprintf(link, sizeof link, "/sys/block/%s/device", sysname);
-  ssize_t l = readlink(link, target, sizeof target - 1);
-  if (l > 0) {
-    target[l] = 0;
+  if (realpath(link, target)) {
     if (strstr(target, "usb")) { snprintf(out, cap, "usb"); return; }
     if (strstr(target, "ata") || strstr(target, "sata")) {
       snprintf(out, cap, "sata"); return;
@@ -133,12 +132,10 @@ int rufux_list_devices(RufuxDevice *out, int max, int include_fixed) {
     for (size_t i = 0; dev->model[i]; i++)
       if (!isprint((unsigned char)dev->model[i])) dev->model[i] = ' ';
     dev->removable = removable;
-    char link[256], target[512];
+    char link[256], target[PATH_MAX];
     snprintf(link, sizeof link, "/sys/block/%s/device", e->d_name);
-    ssize_t l = readlink(link, target, sizeof target - 1);
-    if (l > 0) {
-      target[l] = 0;
-      dev->is_usb = (strstr(target, "usb") != NULL);
+    if (realpath(link, target)) {
+      dev->is_usb = (strstr(target, "/usb") != NULL);
       detect_transport(e->d_name, target, removable, dev->transport, sizeof dev->transport);
     } else {
       detect_transport(e->d_name, "", removable, dev->transport, sizeof dev->transport);
@@ -148,6 +145,8 @@ int rufux_list_devices(RufuxDevice *out, int max, int include_fixed) {
     // Empty card-reader slots and dead sticks show up as sdX with capacity 0.
     // They cannot be written and only confuse the list (Rufus hides them too).
     if (dev->size_bytes == 0) continue;
+    // "List USB Hard Drives" must never offer the computer's internal disks.
+    if (!removable && !dev->is_usb) continue;
     n++;
   }
   closedir(d);

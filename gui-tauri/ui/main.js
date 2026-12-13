@@ -688,7 +688,7 @@ async function selectFile() {
   const f = await dlgOpen({
     title: "Select a disk image",
     defaultPath: def || undefined,
-    filters: [{ name: "Images", extensions: ["iso", "img", "bin", "vhd", "vhdx", "vmdk", "qcow2", "vdi"] }, { name: "All files", extensions: ["*"] }],
+    filters: [{ name: "Images", extensions: ["iso", "img", "bin", "vhd", "vhdx", "vmdk", "qcow2", "vdi"].flatMap((e) => [e, e.toUpperCase()]) }, { name: "All files", extensions: ["*"] }],
     multiple: false,
     directory: false,
   });

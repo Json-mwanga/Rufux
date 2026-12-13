@@ -1,3 +1,4 @@
+#include <unistd.h>
 #include "mount.h"
 #include "exec.h"
 #include <stdio.h>
@@ -29,7 +30,19 @@ int rufux_mount(const char *dev, int dry_run, char *mnt_out, unsigned long cap,
   }
   const char *av[] = {"udisksctl", "mount", "-b", dev, "--no-user-interaction", NULL};
   char out[1024] = {0};
-  if (rufux_capture(av, out, sizeof out) != 0) {
+  const char *settle[] = {"udevadm", "settle", NULL};
+  const char *trigger[] = {"udevadm", "trigger", "--action=change", dev, NULL};
+  int rc = -1;
+  // udisks reads the file system type from udev, which can lag behind a
+  // fresh mkfs: ask udev to look again and retry before giving up.
+  for (int attempt = 0; attempt < 5; attempt++) {
+    if (rufux_have("udevadm")) rufux_run(settle, 0);
+    rc = rufux_capture(av, out, sizeof out);
+    if (rc == 0 || !strstr(out, "not a mountable filesystem")) break;
+    if (rufux_have("udevadm")) rufux_run(trigger, 0);
+    sleep(1);
+  }
+  if (rc != 0) {
     snprintf(err, errcap, "udisksctl mount failed: %.400s", out);
     return -1;
   }

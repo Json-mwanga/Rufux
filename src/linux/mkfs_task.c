@@ -184,6 +184,16 @@ int rufux_format(const char *dst, const RufuxMkfsOpts *o,
     snprintf(err, cap, "unsupported fs '%s' (vfat|fat16|ntfs|exfat|ext2|ext3|ext4|udf)", o->fs);
     return -1;
   }
+  // A signature left by an earlier file system can survive mkfs and make the
+  // new volume unrecognisable ("not a mountable filesystem"): clear them all.
+  struct stat dst_st;
+  if (!o->dry_run && stat(dst, &dst_st) == 0 && S_ISBLK(dst_st.st_mode) && rufux_have("wipefs")) {
+    const char *wf[] = {"wipefs", "--all", dst, NULL};
+    if (rufux_run(wf, 0) != 0) {
+      snprintf(err, cap, "could not clear old signatures on '%s'", dst);
+      return -1;
+    }
+  }
   if (rufux_run(av, o->dry_run) != 0) {
     if (!o->dry_run) snprintf(err, cap, "mkfs.%s failed on '%s'", o->fs, dst);
     return o->dry_run ? 0 : -1;

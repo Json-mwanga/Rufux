@@ -228,6 +228,7 @@ struct IsoInfo {
   efi_hint: bool,
   windows: String,
   udf: String,
+  casper: bool,
 }
 
 #[tauri::command]
@@ -256,6 +257,7 @@ async fn probe_iso(path: String) -> Result<IsoInfo, String> {
     efi_hint: yes("efi_hint"),
     windows: get("windows"),
     udf: get("udf"),
+    casper: yes("casper"),
   })
 }
 

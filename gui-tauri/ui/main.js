@@ -4,7 +4,7 @@ const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 const logLines = [];
 let devs = [];
-let isoPath = "", isoLabel = "", isoWindows = false, isoHybrid = false, isoValid = false;
+let isoPath = "", isoLabel = "", isoWindows = false, isoHybrid = false, isoValid = false, isoCasper = false, isoSize = 0;
 let selectMode = 0; // 0 = SELECT file, 1 = DOWNLOAD (split button, like Rufus)
 let jobId = 0, jobKind = "", jobLastError = "";
 let dlJob = 0;
@@ -343,8 +343,9 @@ function isoMode() { return $("cbBoot").selectedIndex === 2; }
 function syncEnabled() {
   const run = !!jobId, have = !!isoPath, img = isoMode() && have;
   $("imgOptBlock").classList.toggle("hidden", !(img && isoWindows));
-  const p = img && !isoWindows && isoValid;
+  const p = img && !isoWindows && isoValid && isoCasper;
   $("persistBlock").classList.toggle("hidden", !p);
+  if (p) clampPersist();
   for (const id of ["cbDevice", "cbBoot", "cbPart", "cbTarget", "cbFs", "editLabel"]) $(id).disabled = run;
   $("btnSelect").disabled = run;
   $("btnHash").disabled = run || !have;
@@ -356,6 +357,31 @@ function syncEnabled() {
   fit();
 }
 
+/* ---------- persistence ---------- */
+// Largest casper-rw file that fits: the free space after the image, the
+// backend's 16 GB limit, and FAT32's 4 GB limit on a single file.
+function persistMaxMb() {
+  const d = devs[$("cbDevice").selectedIndex];
+  const free = d ? Math.floor((d.size_bytes - isoSize) / 1048576) - 512 : 0;
+  const limit = ["vfat", "fat16"].includes(fsKey()) ? 4095 : 16384;
+  return Math.max(0, Math.min(free, limit));
+}
+function persistMbValue() {
+  const mb = (+$("persistSize").value || 0) * ($("cbPersistUnits").value === "GB" ? 1024 : 1);
+  return Math.max(0, Math.min(Math.floor(mb), persistMaxMb()));
+}
+function showPersist(mb) {
+  $("persistSize").value = $("cbPersistUnits").value === "GB" ? Math.round(mb / 1024 * 100) / 100 : mb;
+}
+// The slider moves in 512 MB steps.
+function clampPersist() {
+  const max = persistMaxMb();
+  $("persistSlider").max = Math.floor(max / 512);
+  const mb = (+$("persistSize").value || 0) * ($("cbPersistUnits").value === "GB" ? 1024 : 1);
+  if (mb > max) showPersist(Math.floor(max / 512) * 512);
+  $("persistSlider").value = Math.floor(persistMbValue() / 512);
+}
+
 /* ---------- image probe ---------- */
 async function loadImage(path) {
   setProgress(null, t("reading"));
@@ -365,6 +391,11 @@ async function loadImage(path) {
     isoWindows = info.windows === "yes";
     isoValid = info.valid;
     isoHybrid = info.valid && info.bootable;
+    isoCasper = info.casper;
+    isoSize = info.size_bytes;
+    $("persistSlider").value = 0;
+    $("persistSize").value = 0;
+    $("cbPersistUnits").value = "GB";
     isoLabel = info.label && info.label !== "(none)" ? info.label : "";
     const base = path.split(/[\\/]/).pop();
     const cb = $("cbBoot");
@@ -558,7 +589,7 @@ async function onStart() {
     src: isoPath, dst, mode,
     scheme: $("cbPart").selectedIndex === 1 ? "gpt" : "dos",
     fs, label: sanitizeLabel($("editLabel").value, fs),
-    persistMb: (mode === "extract" && !$("persistBlock").classList.contains("hidden")) ? (+$("persistSize").value || 0) * ($("cbPersistUnits").value === "GB" ? 1024 : 1) : 0,
+    persistMb: (mode === "extract" && !$("persistBlock").classList.contains("hidden")) ? persistMbValue() : 0,
     clusterSectors: $("cbCluster").disabled ? 0 : clusters[$("cbCluster").selectedIndex],
     badblockPasses: $("chkBad").checked ? $("cbPasses").selectedIndex + 1 : 0,
     quick: $("chkQuick").checked,
@@ -733,13 +764,19 @@ function wire() {
   $("chkListHdd").onchange = refreshDevices;
   $("cbBoot").onchange = syncEnabled;
   $("cbFs").onchange = () => { relabel(); syncEnabled(); };
-  $("cbTarget").onchange = () => { $("cbPart").selectedIndex = $("cbTarget").selectedIndex === 1 ? 1 : 0; };
-  $("cbPart").onchange = () => { $("cbTarget").selectedIndex = $("cbPart").selectedIndex === 1 ? 1 : 0; };
-  $("persistSlider").oninput = () => {
-    const v = +$("persistSlider").value;
-    if (v % 2) { $("cbPersistUnits").value = "MB"; $("persistSize").value = v * 512; }
-    else { $("cbPersistUnits").value = "GB"; $("persistSize").value = v / 2; }
+  $("cbTarget").onchange = () => { $("cbPart").selectedIndex = $("cbTarget").selectedIndex === 1 ? 1 : 0; DD.sync($("cbPart")); };
+  $("cbPart").onchange = () => { $("cbTarget").selectedIndex = $("cbPart").selectedIndex === 1 ? 1 : 0; DD.sync($("cbTarget")); };
+  $("persistSlider").oninput = () => showPersist(+$("persistSlider").value * 512);
+  $("persistSize").onchange = clampPersist;
+  let persistUnit = "GB";
+  $("cbPersistUnits").onchange = () => {
+    const now = $("cbPersistUnits").value;
+    const mb = (+$("persistSize").value || 0) * (persistUnit === "GB" ? 1024 : 1);
+    persistUnit = now;
+    showPersist(mb);
+    clampPersist();
   };
+  $("cbDevice").addEventListener("change", syncEnabled);
   $("dlVer").onchange = fillEditions;
   $("dlEd").onchange = fillLangs;
   $("dlGo").onclick = startDl;

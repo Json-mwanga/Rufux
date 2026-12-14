@@ -292,6 +292,8 @@ static int flow_extract_dir(const char *src, const char *dir, const RufuxCreateO
   }
   if (o->persist_mb && !o->dry_run) {
     if (rufux_create_persist(dir, "casper-rw", o->persist_mb, 0, err, cap) != 0) return -1;
+    if (!rufux_enable_persistence(dir) && log)
+      log("WARNING: no casper boot entry found: add 'persistent' to the boot options yourself.", luser);
   } else if (o->persist_mb) {
     char m[256];
     snprintf(m, sizeof m, "+ persist casper-rw %luMB in %s [dry-run]", o->persist_mb, dir);
@@ -364,6 +366,8 @@ static int flow_extract_disk(const char *src, const char *dst, const RufuxCreate
   }
   if (!rc && o->persist_mb) {
     if (rufux_create_persist(mnt, "casper-rw", o->persist_mb, 0, err, cap) != 0) rc = -1;
+    else if (!rufux_enable_persistence(mnt) && log)
+      log("WARNING: no casper boot entry found: add 'persistent' to the boot options yourself.", luser);
   }
   stage(prog, puser, 88);
   if (!rc) rufux_bootcheck_tree(mnt, log, luser);  // advisory: revoked loaders are reported, not blocked

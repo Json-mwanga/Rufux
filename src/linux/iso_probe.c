@@ -59,6 +59,7 @@ int rufux_probe_iso_detail(const char *path, RufuxIsoInfo *info) {
     info->is_windows = rufux_is_windows_iso(path, werr, sizeof werr);
   }
   info->is_udf = rufux_iso_is_udf(path);
+  info->is_casper = info->is_windows == 0 && rufux_is_casper_iso(path);
   return 0;
 }
 
@@ -76,12 +77,13 @@ int rufux_iso_is_udf(const char *path) {
 }
 
 void rufux_print_iso_detail(const char *path, const RufuxIsoInfo *info) {
-  printf("file: %s\nsize: %llu bytes (%.2f MB)\nlabel: %s\nvalid_iso: %s\nbootable: %s\nefi_hint: %s\nwindows: %s\nudf: %s\n",
+  printf("file: %s\nsize: %llu bytes (%.2f MB)\nlabel: %s\nvalid_iso: %s\nbootable: %s\nefi_hint: %s\nwindows: %s\nudf: %s\ncasper: %s\n",
          path, info->size_bytes, info->size_bytes / 1048576.0,
          info->label[0] ? info->label : "(none)",
          info->valid_iso ? "yes" : "no",
          info->bootable ? "yes" : "no",
          info->has_efi ? "yes" : "no",
          info->is_windows > 0 ? "yes" : (info->is_windows == 0 ? "no" : "unknown"),
-         info->is_udf > 0 ? "yes" : (info->is_udf == 0 ? "no" : "unknown"));
+         info->is_udf > 0 ? "yes" : (info->is_udf == 0 ? "no" : "unknown"),
+         info->is_casper ? "yes" : "no");
 }

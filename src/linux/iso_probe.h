@@ -10,6 +10,7 @@ typedef struct {
   int has_efi;     // EFI boot image hint (eltorito platform 0xEF or BOOT.CAT ref)
   int is_windows;  // sources/install.wim|esd present (1) / no (-1 unknown if no bsdtar)
   int is_udf;      // UDF filesystem present (needs 7z backend, not bsdtar)
+  int is_casper;   // casper live image: persistence is supported
 } RufuxIsoInfo;
 
 int rufux_probe_iso(const char *path, char *label_out, unsigned long cap);

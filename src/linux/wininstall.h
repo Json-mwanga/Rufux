@@ -6,6 +6,8 @@
 // bits with no Linux-native path.
 // 1 if the ISO looks like Windows install media (sources/install.wim|esd).
 int rufux_is_windows_iso(const char *iso, char *err, unsigned long cap);
+// 1 for casper-based live images (Ubuntu and relatives).
+int rufux_is_casper_iso(const char *iso);
 // Stage the UEFI:NTFS ESP payload (the full EFI tree: loaders plus the
 // EFI/Rufus NTFS/exFAT drivers the loader refuses to boot without) into
 // tmpdir/esp. Asserts bootx64.efi and ntfs_x64.efi land.

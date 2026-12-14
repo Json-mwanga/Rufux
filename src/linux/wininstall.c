@@ -16,50 +16,66 @@
 #include <errno.h>
 #include <dirent.h>
 
+// The whole file list of an image. A Windows ISO lists well over 64 KB, so a
+// small buffer silently cut off "sources/install.wim" and the media was taken
+// for a non-Windows image. NULL = cannot list (err says why when a tool is missing).
+#define ISO_LIST_CAP (8UL << 20)
+static char *iso_listing(const char *iso, int udf, char *err, unsigned long cap) {
+  // UDF images defeat bsdtar's listing the same way they defeat its
+  // extraction: list those with 7z instead.
+  const char *tool = udf ? "7z" : "bsdtar";
+  if (!rufux_have(tool)) {
+    snprintf(err, cap, udf ? "need 7z to inspect UDF image" : "need bsdtar to inspect ISO");
+    return NULL;
+  }
+  const char *z[] = {"7z", "l", "-ba", iso, NULL};
+  const char *t[] = {"bsdtar", "-tf", iso, NULL};
+  char *out = malloc(ISO_LIST_CAP);
+  if (!out) return NULL;
+  if (rufux_capture(udf ? z : t, out, ISO_LIST_CAP) != 0) out[0] = 0; // unreadable
+  return out;
+}
+
+// 1 if any listed path ends in dir/name (any case).
+static int listing_has(const char *list, const char *dir, const char *name) {
+  size_t dl = strlen(dir), nl = strlen(name);
+  for (const char *line = list; *line;) {
+    size_t len = strcspn(line, "\n"), n = len;
+    while (n && (line[n-1] == '\r' || line[n-1] == ' ' || line[n-1] == '\t')) n--;
+    if (n >= dl + 1 + nl) {
+      const char *s = line + n - (dl + 1 + nl);
+      int start = s == line || s[-1] == '/' || s[-1] == '\\' || s[-1] == ' ';
+      if (start && !strncasecmp(s, dir, dl) && (s[dl] == '/' || s[dl] == '\\') &&
+          !strncasecmp(s + dl + 1, name, nl))
+        return 1;
+    }
+    line += len + (line[len] == '\n');
+  }
+  return 0;
+}
+
 int rufux_is_windows_iso(const char *iso, char *err, unsigned long cap) {
   struct stat st;
   if (stat(iso, &st) != 0) { snprintf(err, cap, "source '%s' missing", iso); return -1; }
-  // UDF images defeat bsdtar's listing the same way they defeat its
-  // extraction: list those with 7z instead.
-  if (rufux_iso_is_udf(iso) > 0) {
-    if (!rufux_have("7z")) { snprintf(err, cap, "need 7z to inspect UDF image"); return -1; }
-    const char *av[] = {"7z", "l", "-ba", iso, NULL};
-    char out[65536] = {0};
-    if (rufux_capture(av, out, sizeof out) != 0) return 0;
-    char *save = NULL, *line = strtok_r(out, "\n", &save);
-    while (line) {
-      while (*line == ' ' || *line == '\t') line++;
-      // trim trailing whitespace/CR (7z emits \r\n)
-      char *e = line + strlen(line);
-      while (e > line && (e[-1] == '\r' || e[-1] == ' ' || e[-1] == '\t')) *--e = 0;
-      const char *t = line + strlen(line);
-      while (t > line && t[-1] != '/' && t[-1] != '\\') t--;
-      if (!strcasecmp(t, "install.wim") || !strcasecmp(t, "install.esd") ||
-          !strcasecmp(t, "install.swm"))
-        return 1;
-      line = strtok_r(NULL, "\n", &save);
-    }
-    return 0;
-  }
-  if (!rufux_have("bsdtar")) { snprintf(err, cap, "need bsdtar to inspect ISO"); return -1; }
-  const char *av[] = {"bsdtar", "-tf", iso, NULL};
-  char out[65536] = {0};
-  if (rufux_capture(av, out, sizeof out) != 0) return 0; // unreadable: not windows
-  char *save = NULL, *line = strtok_r(out, "\n", &save);
-  while (line) {
-    // sources/install.wim (or .esd/.swm) marks Windows install media
-    if (strcasestr(line, "sources/install.wim") || strcasestr(line, "sources/install.esd") ||
-        strcasestr(line, "sources/install.swm")) {
-      // bsdtar prefixes ./ sometimes; match the tail explicitly
-      const char *t = line + strlen(line);
-      while (t > line && t[-1] != '/') t--;
-      if (!strcasecmp(t, "install.wim") || !strcasecmp(t, "install.esd") ||
-          !strcasecmp(t, "install.swm"))
-        return 1;
-    }
-    line = strtok_r(NULL, "\n", &save);
-  }
-  return 0;
+  char *list = iso_listing(iso, rufux_iso_is_udf(iso) > 0, err, cap);
+  if (!list) return -1;
+  // sources/install.wim (or .esd/.swm) marks Windows install media
+  int win = listing_has(list, "sources", "install.wim") ||
+            listing_has(list, "sources", "install.esd") ||
+            listing_has(list, "sources", "install.swm");
+  free(list);
+  return win;
+}
+
+// 1 for casper-based live images (Ubuntu and relatives), the only kind whose
+// casper-rw persistence file Rufux knows how to set up.
+int rufux_is_casper_iso(const char *iso) {
+  char err[128];
+  char *list = iso_listing(iso, rufux_iso_is_udf(iso) > 0, err, sizeof err);
+  if (!list) return 0;
+  int casper = listing_has(list, "casper", "vmlinuz") || listing_has(list, "casper", "hwe-vmlinuz");
+  free(list);
+  return casper;
 }
 
 // UEFI:NTFS ESP payload: the full EFI tree (EFI/Boot/* loaders plus
